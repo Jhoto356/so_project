@@ -1,0 +1,103 @@
+version: '3.8'
+
+services:
+  # 1. Servicio Frontend
+  frontend:
+    build: ./frontend # Le dice a Docker que construya usando el Dockerfile en la carpeta ./frontend
+    ports:
+      - "8080:80" # Expone el puerto 80 del contenedor en el puerto 8080 de tu PC
+    networks:
+      - tienda-net
+
+  # 2. Servicio API (Tu backend)
+  api:
+    build: ./api # Construye usando el Dockerfile en ./api
+    ports:
+      - "3000:3000"
+    networks:
+      - tienda-net
+    environment:
+      # Variables de entorno para Fase 3 
+      - DB_PRIMARY_URL=postgresql://admin:admin123@db-primary:5432/tienda_db
+      - DB_REPLICA_URL=postgresql://admin:admin123@db-replica:5432/tienda_db
+    depends_on:
+      - db-primary
+      - db-replica
+
+  # 3. Base de Datos Primaria (Escrituras) 
+  db-primary:
+    image: postgres:15-alpine # Usa una imagen oficial de PostgreSQL
+    networks:
+      - tienda-net
+    ports:
+      - "5432:5432" # Expone el puerto de la BD para que puedas conectarte desde tu PC
+    environment:
+      # Variables de entorno para la BD 
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=admin123
+      - POSTGRES_DB=tienda_db
+      # Habilitamos la replicación en la configuración (host based auth)
+      # "host replication all 0.0.0.0/0 trust" permite que cualquiera se conecte para replicar (simple para taller)
+      - POSTGRES_HOST_AUTH_METHOD=trust
+    volumes:
+      - db-data-primary:/var/lib/postgresql/data # Persiste los datos 
+      # Montamos el script init.sql para que se ejecute al inicio
+      - ./db-primary/init.sql:/docker-entrypoint-initdb.d/init.sql
+      # Montamos el script de permisos (NUEVO)
+      - ./db-primary/config-replication.sh:/docker-entrypoint-initdb.d/00_config_replication.sh
+    command: 
+      # Activamos wal_level=replica para permitir que otros copien
+      - "postgres"
+      - "-c"
+      - "wal_level=replica"
+      - "-c"
+      - "hot_standby=on"
+      - "-c"
+      - "max_wal_senders=10"
+      - "-c"
+      - "max_replication_slots=10"
+      - "-c"
+      - "hot_standby_feedback=on"
+    healthcheck:
+      # Chequeo de salud 
+      test: ["CMD-SHELL", "pg_isready -U admin -d tienda_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 4. Base de Datos Réplica (Lecturas) 
+  db-replica:
+    image: postgres:15-alpine
+    networks:
+      - tienda-net
+    ports:
+      - "5433:5432" # Lo exponemos en un puerto diferente (5433) en tu PC
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=admin123
+      - POSTGRES_DB=tienda_db
+      - PGDATA=/var/lib/postgresql/data # Definimos dónde van los datos
+    volumes:
+      - db-data-replica:/var/lib/postgresql/data
+      # Montamos nuestro script de clonación
+      - ./db-replica/replica-entrypoint.sh:/replica-entrypoint.sh
+    # Sobrescribimos el comando de entrada para usar nuestro script
+    entrypoint: ["/bin/bash", "/replica-entrypoint.sh"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d tienda_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s # Le damos 10s de gracia para que empiece a clonar sin marcar error
+      
+    depends_on:
+      db-primary:
+        condition: service_healthy # La réplica no arrancará hasta que la primaria esté saludable
+
+# Definición de redes y volúmenes 
+networks:
+  tienda-net: # Una red interna para que los contenedores se comuniquen
+
+volumes:
+  db-data-primary:
+  db-data-replica:
