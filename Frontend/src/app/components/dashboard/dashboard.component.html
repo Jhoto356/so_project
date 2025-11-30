@@ -1,0 +1,52 @@
+<div class="dashboard-container">
+  <header class="top-bar">
+    <h1>Tienda de Pollos</h1>
+    <div class="search-bar">
+      <input type="text" placeholder="Buscar productos..." disabled>
+    </div>
+    <button class="logout-btn" (click)="logout()">Cerrar Sesión</button>
+  </header>
+
+  <main class="content">
+    <section class="products-section">
+      <h2>Menú</h2>
+      <div class="products-grid">
+        <div *ngFor="let product of products" class="product-card">
+          <div class="product-info">
+            <h3>{{ product.name }}</h3>
+            <p class="price">{{ product.price | currency:'COP':'symbol-narrow':'1.0-0' }}</p>
+          </div>
+          <div class="product-actions">
+            <button (click)="addToCart(product)">Agregar al Carrito</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="cart-section">
+      <h2>Carrito de Compras</h2>
+      <div class="cart-items">
+        <div *ngIf="cartItems().length === 0" class="empty-cart">
+          El carrito está vacío
+        </div>
+        
+        <div *ngFor="let item of cartItems()" class="cart-item">
+          <div class="item-details">
+            <h4>{{ item.product.name }}</h4>
+            <p>{{ item.product.price | currency:'COP':'symbol-narrow':'1.0-0' }} x {{ item.quantity }}</p>
+          </div>
+          <div class="item-controls">
+            <button (click)="removeFromCart(item.product.id)">-</button>
+            <span>{{ item.quantity }}</span>
+            <button (click)="addToCart(item.product)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cart-total" *ngIf="cartItems().length > 0">
+        <h3>Total: {{ totalPrice() | currency:'COP':'symbol-narrow':'1.0-0' }}</h3>
+        <button class="checkout-btn" (click)="cartService.clearCart()">Limpiar Carrito</button>
+      </div>
+    </aside>
+  </main>
+</div>

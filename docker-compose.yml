@@ -3,7 +3,7 @@ version: '3.8'
 services:
   # 1. Servicio Frontend
   frontend:
-    build: ./frontend # Le dice a Docker que construya usando el Dockerfile en la carpeta ./frontend
+    build: ./Frontend # Le dice a Docker que construya usando el Dockerfile en la carpeta ./Frontend
     ports:
       - "8080:80" # Expone el puerto 80 del contenedor en el puerto 8080 de tu PC
     networks:
@@ -11,7 +11,7 @@ services:
 
   # 2. Servicio API (Tu backend)
   api:
-    build: ./api # Construye usando el Dockerfile en ./api
+    build: ./API # Construye usando el Dockerfile en ./API
     ports:
       - "3000:3000"
     networks:
