@@ -29,7 +29,7 @@
         <div *ngIf="cartItems().length === 0" class="empty-cart">
           El carrito está vacío
         </div>
-        
+
         <div *ngFor="let item of cartItems()" class="cart-item">
           <div class="item-details">
             <h4>{{ item.product.name }}</h4>

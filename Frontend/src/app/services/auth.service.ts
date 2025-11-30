@@ -8,7 +8,7 @@ import { Router } from '@angular/router';
 })
 export class AuthService {
   private apiUrl = 'http://localhost:3000/api'; // URL directa a la API expuesta en Docker
-  
+
   // Signal para manejar el estado del usuario logueado
   currentUser = signal<any>(this.getUserFromStorage());
 

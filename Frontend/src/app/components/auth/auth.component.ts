@@ -29,7 +29,7 @@ export class AuthComponent {
     this.errorMessage = null;
     this.successMessage = null;
     this.authForm.reset();
-    
+
     // Ajustar validadores según el modo
     const confirmPasswordControl = this.authForm.get('confirmPassword');
     if (!this.isLoginMode) {

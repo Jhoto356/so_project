@@ -1,7 +1,7 @@
 <div class="auth-container">
   <div class="auth-card">
     <h2>{{ isLoginMode ? 'Iniciar Sesión' : 'Registrarse' }}</h2>
-    
+
     <div *ngIf="errorMessage" class="alert error">
       {{ errorMessage }}
     </div>
